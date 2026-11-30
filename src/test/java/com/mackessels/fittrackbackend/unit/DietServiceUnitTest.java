@@ -88,7 +88,7 @@ class DietServiceUnitTest {
 
         assertEquals(HttpStatus.NOT_FOUND, exception.getStatusCode());
         verifyNoInteractions(calorieService);
-        verify(dietRepository, never()).save(any(DietPlan.class));
+        verify(dietRepository, never()).saveAndFlush(any(DietPlan.class));
     }
 
     @Test
