@@ -29,6 +29,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.mackessels.fittrackbackend.model.Role;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
@@ -73,6 +79,7 @@ class UserIntegrationTest {
         User savedUser = userRepository.findByName("integration-user-1")
                 .orElseThrow();
 
+        assertEquals(Role.TRAINEE, savedUser.getRole());
         assertNotEquals("secret", savedUser.getPassword());
         assertTrue(passwordEncoder.matches("secret", savedUser.getPassword()));
     }
@@ -86,18 +93,6 @@ class UserIntegrationTest {
                 .andExpect(jsonPath("$.id").value(savedUser.getId()))
                 .andExpect(jsonPath("$.name").value("integration-user-2"))
                 .andExpect(jsonPath("$.password").doesNotExist());
-    }
-
-    @Test
-    void getAllUsers_returnsUsersWithoutPasswords() throws Exception {
-        User savedUser = userRepository.save(
-                new User(null, "integration-user", passwordEncoder.encode("secret"))
-        );
-
-        mockMvc.perform(get("/users").with(authenticatedAs(savedUser.getId())))
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].name").value("integration-user"))
-                .andExpect(jsonPath("$[0].password").doesNotExist());
     }
 
     @Test

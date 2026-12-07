@@ -27,7 +27,9 @@ public class JwtService {
                 .subject(user.getId().toString())
                 .issuedAt(now)
                 .expiresAt(now.plusSeconds(3600))
+                .claim("role", user.getRole().name())
                 .build();
+
 
         JwsHeader header = JwsHeader.with(MacAlgorithm.HS256).build();
 
