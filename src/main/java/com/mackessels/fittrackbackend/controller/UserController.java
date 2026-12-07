@@ -36,11 +36,6 @@ public class UserController {
         }
     }
 
-    @GetMapping
-    public List<UserResponseDTO> getAllUsers() {
-        return userService.getAllUsers().stream().map(this::toUserResponse).toList();
-    }
-
     @GetMapping("/{id}")
     public UserResponseDTO getUserById(@PathVariable Long id, @AuthenticationPrincipal Jwt jwt){
         authenticatedUserService.requireOwnUser(id, jwt);

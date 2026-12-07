@@ -1,6 +1,7 @@
 package com.mackessels.fittrackbackend.unit;
 
 import com.mackessels.fittrackbackend.dto.FoodEntryRequestDTO;
+import com.mackessels.fittrackbackend.dto.FoodEntryResponseDTO;
 import com.mackessels.fittrackbackend.model.DietPlan;
 import com.mackessels.fittrackbackend.model.FoodEntry;
 import com.mackessels.fittrackbackend.model.User;
@@ -14,6 +15,7 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDate;
@@ -36,6 +38,9 @@ class FoodEntryServiceUnitTest {
 
     @Mock
     private DietRepository dietRepository;
+
+    @Mock
+    private SimpMessagingTemplate messagingTemplate;
 
     @InjectMocks
     private FoodEntryService foodEntryService;
@@ -63,6 +68,10 @@ class FoodEntryServiceUnitTest {
         var captor = org.mockito.ArgumentCaptor.forClass(FoodEntry.class);
         verify(foodEntryRepository).save(captor.capture());
         assertSame(user, captor.getValue().getUser());
+        verify(messagingTemplate).convertAndSend(
+                eq("/topic/trainees/1/food-entries"),
+                any(FoodEntryResponseDTO.class)
+        );
     }
 
     @Test

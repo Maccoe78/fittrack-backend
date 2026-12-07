@@ -7,6 +7,7 @@ import com.mackessels.fittrackbackend.model.User;
 import com.mackessels.fittrackbackend.repository.FoodEntryRepository;
 import com.mackessels.fittrackbackend.repository.UserRepository;
 import org.springframework.http.HttpStatus;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
 import com.mackessels.fittrackbackend.dto.DailyFoodSummaryDTO;
@@ -20,15 +21,17 @@ import java.util.List;
 public class FoodEntryService {
 
     private static final ZoneId APP_TIME_ZONE = ZoneId.of("Europe/Amsterdam");
+    private final SimpMessagingTemplate messagingTemplate;
 
     private final FoodEntryRepository foodEntryRepository;
     private final UserRepository userRepository;
     private final DietRepository dietRepository;
 
-    public FoodEntryService(FoodEntryRepository foodEntryRepository, UserRepository userRepository, DietRepository dietRepository) {
+    public FoodEntryService(FoodEntryRepository foodEntryRepository, UserRepository userRepository, DietRepository dietRepository, SimpMessagingTemplate messagingTemplate) {
         this.foodEntryRepository = foodEntryRepository;
         this.userRepository = userRepository;
         this.dietRepository = dietRepository;
+        this.messagingTemplate = messagingTemplate;
     }
 
     public FoodEntryResponseDTO addFoodEntry(FoodEntryRequestDTO request, Long userId) {
@@ -43,7 +46,14 @@ public class FoodEntryService {
         entry.setCalories(request.calories());
         entry.setLogDate(LocalDate.now(APP_TIME_ZONE));
 
-        return toResponse(foodEntryRepository.save(entry));
+        FoodEntryResponseDTO response = toResponse(foodEntryRepository.save(entry));
+
+        messagingTemplate.convertAndSend(
+                "/topic/trainees/" + userId + "/food-entries",
+                response
+        );
+
+        return response;
     }
 
     public List<FoodEntryResponseDTO> getFoodEntries(Long userId, LocalDate date) {

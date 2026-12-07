@@ -7,6 +7,7 @@ import com.mackessels.fittrackbackend.model.User;
 import com.mackessels.fittrackbackend.repository.UserRepository;
 import com.mackessels.fittrackbackend.service.JwtService;
 import com.mackessels.fittrackbackend.service.UserService;
+import com.mackessels.fittrackbackend.model.Role;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -56,6 +57,7 @@ class UserServiceUnitTest {
 
         ArgumentCaptor<User> userCaptor = ArgumentCaptor.forClass(User.class);
         verify(userRepository).save(userCaptor.capture());
+        assertEquals(Role.TRAINEE, userCaptor.getValue().getRole());
         assertEquals("new-user", userCaptor.getValue().getName());
         assertEquals("encoded-password", userCaptor.getValue().getPassword());
 
@@ -78,14 +80,6 @@ class UserServiceUnitTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         verify(userRepository, never()).save(any(User.class));
-    }
-
-    @Test
-    void getAllUsersReturnsRepositoryResults() {
-        List<User> users = List.of(new User(1L, "user-one", "secret"));
-        when(userRepository.findAll()).thenReturn(users);
-
-        assertEquals(users, userService.getAllUsers());
     }
 
     @Test

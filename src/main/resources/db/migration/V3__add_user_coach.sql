@@ -1,0 +1,3 @@
+ALTER TABLE users ADD COLUMN coach_id BIGINT;
+ALTER TABLE users ADD CONSTRAINT fk_users_coach
+    FOREIGN KEY (coach_id) REFERENCES users(id) ON DELETE SET NULL;
