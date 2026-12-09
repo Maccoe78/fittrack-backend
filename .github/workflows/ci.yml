@@ -77,6 +77,10 @@ jobs:
           echo "Testdatabase is niet op tijd beschikbaar."
           exit 1
 
+      - name: Show Postgres logs on failure
+        if: failure()
+        run: docker logs --tail 100 fittrack-postgres
+
       - name: Run tests
         run: ./gradlew test jacocoTestReport
 
