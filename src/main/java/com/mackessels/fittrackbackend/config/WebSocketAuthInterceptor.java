@@ -30,11 +30,8 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
     private final UserRepository userRepository;
 
-    public WebSocketAuthInterceptor(
-            JwtDecoder jwtDecoder,
-            JwtAuthenticationConverter jwtAuthenticationConverter,
-            UserRepository userRepository
-    ) {
+    public WebSocketAuthInterceptor(JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtAuthenticationConverter, UserRepository userRepository)
+    {
         this.jwtDecoder = jwtDecoder;
         this.jwtAuthenticationConverter = jwtAuthenticationConverter;
         this.userRepository = userRepository;
