@@ -44,6 +44,7 @@ jobs:
       DB_USERNAME: ${{ secrets.DB_USERNAME }}
       DB_PASSWORD: ${{ secrets.DB_PASSWORD }}
       JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      TEST_DB_PASSWORD: ${{ secrets.TEST_DB_PASSWORD }}
 
     steps:
       - name: Checkout code
