@@ -62,11 +62,20 @@ jobs:
       - name: Start Postgres with docker compose
         run: docker compose up -d postgres
 
-      - name: Wait for Postgres
+      - name: Wait for test database
         run: |
-            until docker exec fittrack-postgres pg_isready -U postgres -d fittrack_test; do
-              sleep 2
-            done
+          for i in {1..60}; do
+            if docker exec fittrack-postgres sh -c \
+              'PGPASSWORD="$TEST_DB_PASSWORD" psql -h 127.0.0.1 -U test_user -d fittrack_test -c "SELECT 1"' \
+              > /dev/null 2>&1; then
+              echo "Testdatabase is klaar."
+              exit 0
+            fi
+            sleep 2
+          done
+
+          echo "Testdatabase is niet op tijd beschikbaar."
+          exit 1
 
       - name: Run tests
         run: ./gradlew test jacocoTestReport
