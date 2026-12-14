@@ -16,6 +16,7 @@ import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtException;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.stereotype.Component;
+import com.mackessels.fittrackbackend.service.WebSocketAccessService;
 
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -28,13 +29,15 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
 
     private final JwtDecoder jwtDecoder;
     private final JwtAuthenticationConverter jwtAuthenticationConverter;
-    private final UserRepository userRepository;
+    private final WebSocketAccessService webSocketAccessService;
+    private final WebSocketSessionRegistry sessionRegistry;
 
-    public WebSocketAuthInterceptor(JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtAuthenticationConverter, UserRepository userRepository)
+    public WebSocketAuthInterceptor(JwtDecoder jwtDecoder, JwtAuthenticationConverter jwtAuthenticationConverter, WebSocketAccessService webSocketAccessService, WebSocketSessionRegistry sessionRegistry)
     {
         this.jwtDecoder = jwtDecoder;
         this.jwtAuthenticationConverter = jwtAuthenticationConverter;
-        this.userRepository = userRepository;
+        this.webSocketAccessService = webSocketAccessService;
+        this.sessionRegistry = sessionRegistry;
     }
 
     @Override
@@ -46,10 +49,29 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
             return message;
         }
 
-        if (StompCommand.CONNECT.equals(accessor.getCommand())) {
-            accessor.setUser(authenticate(accessor.getFirstNativeHeader("Authorization")));
+        if (StompCommand.CONNECT.equals(accessor.getCommand())
+                || StompCommand.STOMP.equals(accessor.getCommand())) {
+
+            String sessionId = accessor.getSessionId();
+            if (sessionId == null) {
+                throw new AccessDeniedException("Missing session ID");
+            }
+
+            Authentication authentication = authenticate(
+                    accessor.getFirstNativeHeader("Authorization")
+            );
+
+            if (authentication == null) {
+                throw new AccessDeniedException("Authentication failed");
+            }
+
+            accessor.setUser(authentication);
+            sessionRegistry.register(sessionId, authentication);
+
         } else if (StompCommand.SUBSCRIBE.equals(accessor.getCommand())) {
             authorizeSubscription(accessor);
+        } else if (StompCommand.SEND.equals(accessor.getCommand())) {
+            throw new AccessDeniedException("Client messages are not allowed");
         }
 
         return message;
@@ -81,20 +103,7 @@ public class WebSocketAuthInterceptor implements ChannelInterceptor {
         Long traineeId = Long.valueOf(matcher.group(1));
         Long currentUserId = Long.valueOf(accessor.getUser().getName());
 
-        User currentUser = userRepository.findById(currentUserId)
-                .orElseThrow(() -> new AccessDeniedException("Unknown user"));
-
-        if (currentUser.getRole() == Role.ADMIN) {
-            return;
-        }
-
-        boolean assignedCoach = currentUser.getRole() == Role.COACH
-                && userRepository.findById(traineeId)
-                .map(User::getCoach)
-                .map(coach -> currentUserId.equals(coach.getId()))
-                .orElse(false);
-
-        if (!assignedCoach) {
+        if (!webSocketAccessService.canViewFoodEntries(currentUserId, traineeId)) {
             throw new AccessDeniedException("Subscription not allowed");
         }
     }

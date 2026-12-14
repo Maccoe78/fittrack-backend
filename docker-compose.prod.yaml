@@ -27,6 +27,7 @@ services:
       SPRING_DATASOURCE_USERNAME: ${DB_USERNAME}
       SPRING_DATASOURCE_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?JWT_SECRET is required}
+      WEBSOCKET_ALLOWED_ORIGINS: "http://10.53.14.211"
 
 volumes:
   postgres_data:

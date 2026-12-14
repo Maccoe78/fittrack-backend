@@ -65,6 +65,7 @@ public class UserService {
         response.setId(user.getId());
         response.setName(user.getName());
         response.setToken(jwtService.createToken(user));
+        response.setRole(user.getRole());
 
         return response;
     }
